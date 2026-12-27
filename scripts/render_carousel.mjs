@@ -273,20 +273,63 @@ function buildBodySvg({ slideText, slideNum, totalSlides, igHandle, colors, font
 </svg>`;
 }
 
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function splitCtaText(cleanText, ctaKeyword) {
+  const pattern = ctaKeyword
+    ? new RegExp(`comenta\\s+["'“”]?${escapeRegExp(ctaKeyword.trim())}["'“”]?\\b`, "i")
+    : /comenta\s+["'“”]?([A-ZÁÉÍÓÚÑ0-9_-]{2,})["'“”]?/i;
+
+  const match = cleanText.match(pattern);
+  if (!match || match.index === undefined) {
+    return { headline: cleanText, subtext: "" };
+  }
+
+  const headline = cleanText
+    .slice(0, match.index)
+    .replace(/[\s,;:–—-]+$/g, "")
+    .trim();
+
+  let subtext = cleanText
+    .slice(match.index + match[0].length)
+    .replace(/^[\s,;:–—-]+/g, "")
+    .trim();
+
+  if (subtext === ".") subtext = "";
+
+  return { headline, subtext };
+}
+
 function buildCtaSvg({ slideText, ctaKeyword, igHandle, colors, fonts }) {
   const cleanText = cleanSlidePrefix(slideText);
-  const isLong = cleanText.length > 110;
-  const fontSize = isLong ? 42 : 48;
-  const lineHeight = isLong ? 60 : 68;
-  const lines = wrapText(cleanText, isLong ? 30 : 26);
+  const { headline, subtext } = splitCtaText(cleanText, ctaKeyword);
 
-  const totalTextHeight = lines.length * lineHeight;
-  const startY = Math.max(360, Math.round(540 - totalTextHeight / 2));
+  const isLongHeadline = headline.length > 90;
+  const hFontSize = isLongHeadline ? 42 : 48;
+  const hLineHeight = isLongHeadline ? 58 : 66;
+  const headlineLines = headline ? wrapText(headline, isLongHeadline ? 30 : 25) : [];
+
+  const sFontSize = 32;
+  const sLineHeight = 46;
+  const subtextLines = subtext ? wrapText(subtext, 34) : [];
 
   const keywordText = ctaKeyword ? `Comenta ${ctaKeyword.toUpperCase()}` : "Escríbenos por DM";
   const btnWidth = Math.min(760, Math.max(460, keywordText.length * 26 + 110));
+  const btnHeight = 96;
   const btnX = Math.round((WIDTH - btnWidth) / 2);
-  const btnY = Math.min(930, startY + totalTextHeight + 70);
+
+  const gapBeforeBtn = headlineLines.length > 0 ? 48 : 0;
+  const gapAfterBtn = subtextLines.length > 0 ? 54 : 0;
+  const headlineHeight = headlineLines.length * hLineHeight;
+  const subtextHeight = subtextLines.length * sLineHeight;
+  const totalBlockHeight = headlineHeight + gapBeforeBtn + btnHeight + gapAfterBtn + subtextHeight;
+
+  const blockTop = Math.max(280, Math.round(250 + (880 - totalBlockHeight) / 2));
+  const headlineStartY = blockTop + hFontSize * 0.85;
+  const btnY = blockTop + headlineHeight + gapBeforeBtn;
+  const subtextStartY = btnY + btnHeight + gapAfterBtn + sFontSize * 0.35;
 
   const lightMode = isLightColor(colors.background);
   const bgEdge = lightMode ? "#FFFFFF" : colors.primary;
@@ -317,22 +360,43 @@ function buildCtaSvg({ slideText, ctaKeyword, igHandle, colors, fonts }) {
   <text x="${WIDTH / 2}" y="190" font-family="${escapeXml(fonts.body)}" font-size="24" font-weight="700" letter-spacing="4" fill="${colors.accent}" text-anchor="middle">DA EL SIGUIENTE PASO</text>
   <line x1="${WIDTH / 2 - 70}" y1="220" x2="${WIDTH / 2 + 70}" y2="220" stroke="${colors.accent}" stroke-width="3"/>
 
-  <!-- CTA Message -->
-  ${renderTextLines({
-    lines,
-    x: WIDTH / 2,
-    startY,
-    lineHeight,
-    fontSize,
-    fontFamily: fonts.headings,
-    fontWeight: "700",
-    fill: colors.text,
-    textAnchor: "middle",
-  })}
+  <!-- Headline before CTA button -->
+  ${
+    headlineLines.length > 0
+      ? renderTextLines({
+          lines: headlineLines,
+          x: WIDTH / 2,
+          startY: headlineStartY,
+          lineHeight: hLineHeight,
+          fontSize: hFontSize,
+          fontFamily: fonts.headings,
+          fontWeight: "700",
+          fill: colors.text,
+          textAnchor: "middle",
+        })
+      : ""
+  }
 
   <!-- CTA Keyword Button -->
-  <rect x="${btnX}" y="${btnY}" width="${btnWidth}" height="96" rx="48" fill="${colors.accent}"/>
+  <rect x="${btnX}" y="${btnY}" width="${btnWidth}" height="${btnHeight}" rx="48" fill="${colors.accent}"/>
   <text x="${WIDTH / 2}" y="${btnY + 60}" font-family="${escapeXml(fonts.body)}" font-size="36" font-weight="800" letter-spacing="1.5" fill="${btnTextColor}" text-anchor="middle">${escapeXml(keywordText)}</text>
+
+  <!-- Subtext after CTA button -->
+  ${
+    subtextLines.length > 0
+      ? renderTextLines({
+          lines: subtextLines,
+          x: WIDTH / 2,
+          startY: subtextStartY,
+          lineHeight: sLineHeight,
+          fontSize: sFontSize,
+          fontFamily: fonts.body,
+          fontWeight: "400",
+          fill: colors.text,
+          textAnchor: "middle",
+        })
+      : ""
+  }
 
   <!-- Footer -->
   <text x="${WIDTH / 2}" y="1195" font-family="${escapeXml(fonts.body)}" font-size="28" font-weight="600" fill="${colors.text}" fill-opacity="0.9" text-anchor="middle">${escapeXml(igHandle)}</text>
