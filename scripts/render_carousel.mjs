@@ -200,7 +200,7 @@ function buildCoverSvg({ slideText, igHandle, colors, fonts }) {
 </svg>`;
 }
 
-function buildBodySvg({ slideText, slideNum, totalSlides, pillar, igHandle, colors, fonts }) {
+function buildBodySvg({ slideText, slideNum, totalSlides, igHandle, colors, fonts }) {
   const cleanText = cleanSlidePrefix(slideText);
   const len = cleanText.length;
   let fontSize = 48;
@@ -222,7 +222,6 @@ function buildBodySvg({ slideText, slideNum, totalSlides, pillar, igHandle, colo
   const startY = Math.max(360, Math.round((HEIGHT - totalHeight) / 2) + 10);
 
   const numLabel = `${String(slideNum).padStart(2, "0")} / ${String(totalSlides).padStart(2, "0")}`;
-  const pillarLabel = pillar.toUpperCase();
 
   const barTotalWidth = 340;
   const barFillWidth = Math.round((slideNum / totalSlides) * barTotalWidth);
@@ -247,9 +246,8 @@ function buildBodySvg({ slideText, slideNum, totalSlides, pillar, igHandle, colo
   <!-- Inner editorial card -->
   <rect x="56" y="64" width="${WIDTH - 112}" height="${HEIGHT - 128}" rx="36" fill="${cardFill}" fill-opacity="${cardFillOpacity}" stroke="${colors.secondary}" stroke-opacity="${cardStrokeOpacity}" stroke-width="2"/>
 
-  <!-- Slide number & pillar -->
+  <!-- Slide number -->
   <text x="108" y="154" font-family="${escapeXml(fonts.headings)}" font-size="44" font-weight="700" fill="${colors.accent}">${escapeXml(numLabel)}</text>
-  <text x="${WIDTH - 108}" y="150" font-family="${escapeXml(fonts.body)}" font-size="22" font-weight="600" letter-spacing="3" fill="${colors.text}" fill-opacity="0.65" text-anchor="end">${escapeXml(pillarLabel)}</text>
 
   <!-- Subtle decorative accent line -->
   <line x1="108" y1="196" x2="260" y2="196" stroke="${colors.accent}" stroke-width="4" stroke-linecap="round"/>
@@ -388,7 +386,6 @@ async function main() {
   };
 
   const igHandle = brandConfig.identity?.ig_handle || `@${args.client}`;
-  const pillar = item.pillar || "Contenido";
   const ctaKeyword = item.cta_keyword || "";
   const totalSlides = slides.length;
 
@@ -405,7 +402,7 @@ async function main() {
     } else if (idx === totalSlides - 1) {
       svg = buildCtaSvg({ slideText, ctaKeyword, igHandle, colors, fonts });
     } else {
-      svg = buildBodySvg({ slideText, slideNum, totalSlides, pillar, igHandle, colors, fonts });
+      svg = buildBodySvg({ slideText, slideNum, totalSlides, igHandle, colors, fonts });
     }
 
     const fileName = `slide_${String(slideNum).padStart(2, "0")}.png`;
