@@ -1,0 +1,13 @@
+{
+  "name": "zenith-grid-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Content engine, DuckDB knowledge base, and carousel renderer for Zenith Grid",
+  "scripts": {
+    "render-carousel": "node scripts/render_carousel.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.34.5"
+  }
+}
