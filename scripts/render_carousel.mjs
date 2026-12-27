@@ -124,6 +124,16 @@ function resolveGridPath(clientId, dateStr, explicitGrid) {
   throw new Error(`No se encontró archivo de grilla para ${clientId} en ${candidates.join(" ni ")}`);
 }
 
+function isLightColor(hex) {
+  const clean = String(hex || "").replace("#", "");
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6;
+}
+
 function buildCoverSvg({ slideText, igHandle, colors, fonts }) {
   const cleanText = cleanSlidePrefix(slideText);
   const isLong = cleanText.length > 95;
@@ -134,21 +144,27 @@ function buildCoverSvg({ slideText, igHandle, colors, fonts }) {
 
   const totalHeight = lines.length * lineHeight;
   const startY = Math.max(360, Math.round((1178 - 44 - totalHeight) / 2 + 76));
+  const lightMode = isLightColor(colors.background);
+
+  const bgMid = lightMode ? "#FFFFFF" : colors.primary;
+  const glowTopOpacity = lightMode ? "0.10" : "0.38";
+  const glowAccentOpacity = lightMode ? "0.12" : "0.16";
+  const frameOpacity = lightMode ? "0.45" : "0.28";
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="coverBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="${colors.background}"/>
-      <stop offset="55%" stop-color="${colors.primary}"/>
+      <stop offset="55%" stop-color="${bgMid}"/>
       <stop offset="100%" stop-color="${colors.background}"/>
     </linearGradient>
     <radialGradient id="glowTop" cx="85%" cy="15%" r="55%">
-      <stop offset="0%" stop-color="${colors.secondary}" stop-opacity="0.38"/>
+      <stop offset="0%" stop-color="${colors.secondary}" stop-opacity="${glowTopOpacity}"/>
       <stop offset="100%" stop-color="${colors.background}" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="glowAccent" cx="15%" cy="85%" r="45%">
-      <stop offset="0%" stop-color="${colors.accent}" stop-opacity="0.16"/>
+      <stop offset="0%" stop-color="${colors.accent}" stop-opacity="${glowAccentOpacity}"/>
       <stop offset="100%" stop-color="${colors.background}" stop-opacity="0"/>
     </radialGradient>
   </defs>
@@ -158,7 +174,7 @@ function buildCoverSvg({ slideText, igHandle, colors, fonts }) {
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#glowAccent)"/>
 
   <!-- Subtle editorial frame -->
-  <rect x="44" y="44" width="${WIDTH - 88}" height="${HEIGHT - 88}" rx="32" fill="none" stroke="${colors.accent}" stroke-opacity="0.28" stroke-width="2"/>
+  <rect x="44" y="44" width="${WIDTH - 88}" height="${HEIGHT - 88}" rx="32" fill="none" stroke="${colors.accent}" stroke-opacity="${frameOpacity}" stroke-width="2"/>
 
   <!-- Gold accent bar above headline -->
   <rect x="96" y="${startY - 96}" width="110" height="6" rx="3" fill="${colors.accent}"/>
@@ -179,7 +195,7 @@ function buildCoverSvg({ slideText, igHandle, colors, fonts }) {
   <line x1="96" y1="1178" x2="${WIDTH - 96}" y2="1178" stroke="${colors.text}" stroke-opacity="0.18" stroke-width="1.5"/>
   <text x="96" y="1238" font-family="${escapeXml(fonts.body)}" font-size="28" font-weight="600" fill="${colors.text}" fill-opacity="0.9">${escapeXml(igHandle)}</text>
 
-  <rect x="756" y="1202" width="228" height="56" rx="28" fill="${colors.accent}" fill-opacity="0.16" stroke="${colors.accent}" stroke-width="2"/>
+  <rect x="756" y="1202" width="228" height="56" rx="28" fill="${colors.accent}" fill-opacity="0.14" stroke="${colors.accent}" stroke-width="2"/>
   <text x="870" y="1238" font-family="${escapeXml(fonts.body)}" font-size="25" font-weight="700" fill="${colors.accent}" text-anchor="middle">Desliza →</text>
 </svg>`;
 }
@@ -210,26 +226,32 @@ function buildBodySvg({ slideText, slideNum, totalSlides, pillar, igHandle, colo
 
   const barTotalWidth = 340;
   const barFillWidth = Math.round((slideNum / totalSlides) * barTotalWidth);
+  const lightMode = isLightColor(colors.background);
+
+  const bgBottom = lightMode ? "#E2ECF5" : "#190e2e";
+  const cardFill = lightMode ? "#FFFFFF" : colors.primary;
+  const cardFillOpacity = lightMode ? "0.88" : "0.34";
+  const cardStrokeOpacity = lightMode ? "0.22" : "0.45";
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="bodyBg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="${colors.background}"/>
-      <stop offset="100%" stop-color="#190e2e"/>
+      <stop offset="100%" stop-color="${bgBottom}"/>
     </linearGradient>
   </defs>
 
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#bodyBg)"/>
 
   <!-- Inner editorial card -->
-  <rect x="56" y="64" width="${WIDTH - 112}" height="${HEIGHT - 128}" rx="36" fill="${colors.primary}" fill-opacity="0.34" stroke="${colors.secondary}" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="56" y="64" width="${WIDTH - 112}" height="${HEIGHT - 128}" rx="36" fill="${cardFill}" fill-opacity="${cardFillOpacity}" stroke="${colors.secondary}" stroke-opacity="${cardStrokeOpacity}" stroke-width="2"/>
 
   <!-- Slide number & pillar -->
   <text x="108" y="154" font-family="${escapeXml(fonts.headings)}" font-size="44" font-weight="700" fill="${colors.accent}">${escapeXml(numLabel)}</text>
   <text x="${WIDTH - 108}" y="150" font-family="${escapeXml(fonts.body)}" font-size="22" font-weight="600" letter-spacing="3" fill="${colors.text}" fill-opacity="0.65" text-anchor="end">${escapeXml(pillarLabel)}</text>
 
-  <!-- Subtle decorative gold line -->
+  <!-- Subtle decorative accent line -->
   <line x1="108" y1="196" x2="260" y2="196" stroke="${colors.accent}" stroke-width="4" stroke-linecap="round"/>
 
   <!-- Main slide body -->
@@ -268,16 +290,20 @@ function buildCtaSvg({ slideText, ctaKeyword, igHandle, colors, fonts }) {
   const btnX = Math.round((WIDTH - btnWidth) / 2);
   const btnY = Math.min(930, startY + totalTextHeight + 70);
 
+  const lightMode = isLightColor(colors.background);
+  const bgEdge = lightMode ? "#FFFFFF" : colors.primary;
+  const btnTextColor = lightMode ? "#FFFFFF" : colors.background;
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="ctaBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${colors.primary}"/>
+      <stop offset="0%" stop-color="${bgEdge}"/>
       <stop offset="50%" stop-color="${colors.background}"/>
-      <stop offset="100%" stop-color="${colors.primary}"/>
+      <stop offset="100%" stop-color="${bgEdge}"/>
     </linearGradient>
     <radialGradient id="ctaGlow" cx="50%" cy="55%" r="55%">
-      <stop offset="0%" stop-color="${colors.accent}" stop-opacity="0.18"/>
+      <stop offset="0%" stop-color="${colors.accent}" stop-opacity="0.14"/>
       <stop offset="100%" stop-color="${colors.background}" stop-opacity="0"/>
     </radialGradient>
   </defs>
@@ -285,7 +311,7 @@ function buildCtaSvg({ slideText, ctaKeyword, igHandle, colors, fonts }) {
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#ctaBg)"/>
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#ctaGlow)"/>
 
-  <!-- Highlighted gold border -->
+  <!-- Highlighted accent border -->
   <rect x="48" y="48" width="${WIDTH - 96}" height="${HEIGHT - 96}" rx="36" fill="none" stroke="${colors.accent}" stroke-width="4"/>
   <rect x="64" y="64" width="${WIDTH - 128}" height="${HEIGHT - 128}" rx="28" fill="none" stroke="${colors.accent}" stroke-opacity="0.35" stroke-width="1.5"/>
 
@@ -308,11 +334,11 @@ function buildCtaSvg({ slideText, ctaKeyword, igHandle, colors, fonts }) {
 
   <!-- CTA Keyword Button -->
   <rect x="${btnX}" y="${btnY}" width="${btnWidth}" height="96" rx="48" fill="${colors.accent}"/>
-  <text x="${WIDTH / 2}" y="${btnY + 60}" font-family="${escapeXml(fonts.body)}" font-size="36" font-weight="800" letter-spacing="1.5" fill="${colors.background}" text-anchor="middle">${escapeXml(keywordText)}</text>
+  <text x="${WIDTH / 2}" y="${btnY + 60}" font-family="${escapeXml(fonts.body)}" font-size="36" font-weight="800" letter-spacing="1.5" fill="${btnTextColor}" text-anchor="middle">${escapeXml(keywordText)}</text>
 
   <!-- Footer -->
   <text x="${WIDTH / 2}" y="1195" font-family="${escapeXml(fonts.body)}" font-size="28" font-weight="600" fill="${colors.text}" fill-opacity="0.9" text-anchor="middle">${escapeXml(igHandle)}</text>
-  <text x="${WIDTH / 2}" y="1238" font-family="${escapeXml(fonts.body)}" font-size="22" font-weight="400" fill="${colors.accent}" fill-opacity="0.9" text-anchor="middle">Te enviamos los detalles por mensaje directo</text>
+  <text x="${WIDTH / 2}" y="1238" font-family="${escapeXml(fonts.body)}" font-size="22" font-weight="400" fill="${colors.accent}" fill-opacity="0.95" text-anchor="middle">Te enviamos los detalles por mensaje directo</text>
 </svg>`;
 }
 
