@@ -1,0 +1,72 @@
+name: Daily Content Dispatch
+
+on:
+  schedule:
+    # Ejecuta cada hora para respetar la zona horaria local de cada cliente
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Fecha opcional YYYY-MM-DD (vacío = hoy en la zona horaria de cada cliente)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Ejecutar en modo simulación (--dry-run)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Node.js dependencies
+        run: npm ci
+
+      - name: Run multi-client daily dispatch
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          ARGS=""
+          if [ -n "${{ github.event.inputs.date }}" ]; then
+            ARGS="$ARGS --date ${{ github.event.inputs.date }}"
+          fi
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          python3 scripts/run_daily_dispatch.py $ARGS
+
+      - name: Commit and push updated dispatch_log.json
+        run: |
+          if [ -n "$(git status --porcelain data/dispatch_log.json)" ]; then
+            git config user.name "zenith-grid-bot"
+            git config user.email "bot@zenithwebcraft.com"
+            git add data/dispatch_log.json
+            git commit -m "chore(dispatch): update dispatch_log.json [skip ci]"
+            git push
+          else
+            echo "No changes in data/dispatch_log.json"
+          fi
