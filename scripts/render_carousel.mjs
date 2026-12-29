@@ -227,10 +227,10 @@ function buildBodySvg({ slideText, slideNum, totalSlides, igHandle, colors, font
   const barFillWidth = Math.round((slideNum / totalSlides) * barTotalWidth);
   const lightMode = isLightColor(colors.background);
 
-  const bgBottom = lightMode ? "#E2ECF5" : "#190e2e";
+  const bgBottom = lightMode ? colors.background : "#190e2e";
   const cardFill = lightMode ? "#FFFFFF" : colors.primary;
-  const cardFillOpacity = lightMode ? "0.88" : "0.34";
-  const cardStrokeOpacity = lightMode ? "0.22" : "0.45";
+  const cardFillOpacity = lightMode ? "1" : "0.34";
+  const cardStrokeOpacity = lightMode ? "0.28" : "0.45";
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
