@@ -137,9 +137,9 @@ function isLightColor(hex) {
 function buildCoverSvg({ slideText, igHandle, colors, fonts }) {
   const cleanText = cleanSlidePrefix(slideText);
   const isLong = cleanText.length > 95;
-  const fontSize = isLong ? 58 : 68;
-  const lineHeight = isLong ? 76 : 88;
-  const maxChars = isLong ? 25 : 21;
+  const fontSize = fonts.isMonoHeading ? (isLong ? 50 : 58) : isLong ? 58 : 68;
+  const lineHeight = fonts.isMonoHeading ? (isLong ? 68 : 78) : isLong ? 76 : 88;
+  const maxChars = fonts.isMonoHeading ? (isLong ? 23 : 19) : isLong ? 25 : 21;
   const lines = wrapText(cleanText, maxChars);
 
   const totalHeight = lines.length * lineHeight;
@@ -444,9 +444,21 @@ async function main() {
     body: "Inter",
   };
 
+  const isMonoHeading = /mono|code|consolas|courier/i.test(typo.headings || "");
+  const isSansHeading = /inter|sans|jakarta|grotesk|dm sans|roboto|poppins|montserrat/i.test(
+    typo.headings || ""
+  );
+
+  const headingFallback = isMonoHeading
+    ? "'DejaVu Sans Mono', 'Liberation Mono', monospace"
+    : isSansHeading
+    ? "'Liberation Sans', 'DejaVu Sans', Arial, sans-serif"
+    : "'Liberation Serif', 'DejaVu Serif', Georgia, serif";
+
   const fonts = {
-    headings: `'${typo.headings}', 'Liberation Serif', 'DejaVu Serif', Georgia, serif`,
+    headings: `'${typo.headings}', ${headingFallback}`,
     body: `'${typo.body}', 'Liberation Sans', 'DejaVu Sans', Arial, sans-serif`,
+    isMonoHeading,
   };
 
   const igHandle = brandConfig.identity?.ig_handle || `@${args.client}`;
