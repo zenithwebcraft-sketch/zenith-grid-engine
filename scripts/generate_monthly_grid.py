@@ -337,11 +337,11 @@ CONTEXTO DE MARCA:
 
 INSTRUCCIONES DE FORMATO POR PIEZA:
 1. Para "Carrusel 4:5": `script_or_slides` debe tener entre 8 y 10 láminas numeradas ("Lámina 1: ...", ..., "Lámina N (CTA): ..."). El `(CTA)` SIEMPRE debe ser la ÚLTIMA lámina del carrusel; está prohibido agregar cualquier lámina después del CTA.
-2. Para "Reel" o "Trial Reel": `script_or_slides` debe tener un guion completo de 30-60 segundos dividido por bloques de tiempo ("0-3s (Hook): ...", "3-15s: ...", etc.), e incluir además 1-2 ideas de Stories del día si es Trial Reel.
+2. Para "Reel" o "Trial Reel": `script_or_slides` debe contener ÚNICAMENTE el guion hablado/visual de 30-60 segundos dividido por bloques de tiempo ("0-3s (Hook): ...", "3-15s: ...", etc.), listo para TTS. NUNCA incluyas líneas de "Idea de Story", "Ideas de Stories" ni "Nota:" dentro de `script_or_slides`.
 3. Para "Stories": `script_or_slides` debe tener 3-5 frames interactivos (encuesta, caja de preguntas, reflexión).
 4. NUNCA agregues textos tipo "Nota operativa: Entrega en lote de los guiones..." dentro de `script_or_slides` (ese arreglo se renderizará directamente como diapositivas PNG).
 5. Si la pieza incluye una CÁPSULA DE CONOCIMIENTO REAL, basa el contenido fielmente en los hechos, datos, historia o conceptos de esa cápsula sin inventar afirmaciones médicas ni promesas financieras.
-6. Cada pieza debe incluir EXACTAMENTE 5 hashtags SEO relevantes (con `#`).
+6. Cada pieza debe incluir EXACTAMENTE 5 hashtags SEO relevantes (con `#`) en `hashtags[]`, y NO repitas esos hashtags dentro de `caption`.
 7. En piezas de Oferta o Educación con llamado a la acción, usa una de las palabras clave DM permitidas ({', '.join(ctx['dm_keywords'])})."""
 
     slots_payload = []
@@ -505,6 +505,21 @@ def generate_monthly_grid(
         print(f"Total de días: {len(items)} | Distribución de pilares: {dict(pillar_counts)}")
         print(f"Cápsulas asignadas por topic_tag: {dict(topic_counts)}")
         print(f"DuckDB actualizado: {'NO (--dry-run)' if dry_run else f'SÍ ({len(used_chunks)} cápsulas)'}")
+
+        # Pre-flight QA audit
+        import subprocess
+        audit_script = PROJECT_ROOT / "scripts" / "audit_client_grid.py"
+        if audit_script.exists():
+            print("\nEjecutando auditoría pre-flight (audit_client_grid.py)...")
+            audit_proc = subprocess.run(
+                [sys.executable, str(audit_script), "--input", str(out_path)],
+                cwd=str(PROJECT_ROOT),
+            )
+            if audit_proc.returncode != 0:
+                raise RuntimeError(
+                    "La auditoría pre-flight detectó errores bloqueantes (exit code 1). "
+                    "Revisa el reporte antes de publicar o activar envíos por Telegram."
+                )
 
         return out_path
     finally:
